@@ -337,6 +337,29 @@ which is why the camera has its own bridge. VirtualHere is proprietary; it is
 downloaded from virtualhere.com at install time and checked against its
 published SHA1SUM.
 
+### iMac storage in Finder
+
+The iMac's internal drive can hold files for the Mac. `install-imac` offers
+it (default no), or run `./scripts/install-storage`. It installs Samba, shares
+`/srv/imac-storage` as **iMac**, and asks for a password for your iMac user.
+monitorosd then advertises it over Bonjour, so on the Mac it appears in the
+Finder sidebar as **monitorOS iMac**: click it, Connect As your iMac user, and
+tick Remember.
+
+Fusion Drive iMacs have two internal disks, an SSD and a hard disk, and
+Omarchy is usually installed on only one. The installer looks for an internal
+disk with nothing mounted from it, shows it, and offers to erase it and use it
+for the share (ext4, label `imac-storage`, mounted at `/srv/imac-storage` from
+`/etc/fstab` with `nofail`, so a dead disk never blocks the boot). You must
+type the device name to confirm; Enter skips. To share some other folder
+instead, run `MONITOROS_SHARE_DIR=/mnt/data/shared ./scripts/install-storage`
+(this skips the disk check).
+
+The share accepts only link-local peers (`hosts allow = fe80::/10`, checked
+by the installer with `testparm` before it is installed) and requires the
+password. Throughput is limited by Samba and the drive rather than the cable;
+the hard disk half of a Fusion Drive is slow.
+
 ### Ports and security
 
 | Port | Service | Who listens | Scope |
@@ -345,6 +368,7 @@ published SHA1SUM.
 | 5203 | Control: brightness, volume, mute | `monitorosd` | thunderbolt0 link-local peers only |
 | 5204 | Speaker audio (`MOSAUD02`) | `imac5k-stream` | thunderbolt0 link-local peers only |
 | 5205 | Camera (`MOSCAM01`) | `imac-camera` | thunderbolt0 link-local peers only |
+| 445 | SMB storage (optional) | `smbd` | link-local peers only, password; ufw limits it to thunderbolt0 |
 | 7575 | VirtualHere USB (optional) | `vhusbd` | all interfaces; ufw limits it to thunderbolt0 |
 
 None of these protocols are authenticated or encrypted. The monitorOS
@@ -380,7 +404,9 @@ Built and unit tested, **not yet tested on the iMac or with real devices**:
 - `vhusbd` in the foreground under `Type=simple` (VirtualHere documents `-b`
   with `Type=forking`), Mac client approval prompts, and the Elgato app
   driving the Stream Deck (key images, plugins) through VirtualHere;
-- the link-local peer filter with the real Mac over Thunderbolt.
+- the link-local peer filter with the real Mac over Thunderbolt;
+- the SMB share showing up in the Finder sidebar via monitorosd's Bonjour,
+  and Samba's `fe80::/10` host rule on the real link.
 
 ## Created by
 
